@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Features
+- Show Arc Loader and Arc Control versions, release links and a shortcut to DSM in Information with the optional per-NAS `arc` mapping.
+
 ### Fixes
 - Ignore Tailscale control connectivity as a NAS power signal so the wake, restart and shutdown buttons follow LAN Ping or NAS telemetry.
 

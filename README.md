@@ -208,6 +208,7 @@ language: fr
 | `wake_entity` | both | Automatic | Optional selected WOL target from the visual editor: a `button.*` (HA Wake on LAN, FRITZ!Box Tools, UGREEN) or legacy `switch.*` (Wake on LAN switch). Only invoked when the NAS is offline |
 | `show_packages` | both | `true` | Show the Synology packages, or the Unraid plugins and Docker containers, under Information (expanded view on mini) |
 | `community_packages_entity` | both | — | Optional community catalog sensor for Synology packages |
+| `arc` | both | — | [Arc Loader and Arc Control](examples/arc/README.md) versions, release notes and DSM access for machines using Arc (YAML only) |
 | `online_entity` | both | Auto | Optional explicit Ping binary sensor; otherwise discovers a Ping sensor by NAS name or host/IP; falls back to NAS telemetry if none is available |
 | `show_volumes` | both | `true` | Volumes and used space |
 | `show_disks` | both | `true` | Disks details |

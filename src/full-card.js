@@ -2,6 +2,7 @@
 // Full card
 // ---------------------------------------------------------------------------
 import { packageRows } from "./packages.js";
+import { arcRows } from "./arc.js";
 import { ICONS } from "./core.js";
 import { attrBytes, bootAge, deviceUrl, diskHealth, diskChecks, dotClass, durationSeconds, esc, fmtBytes, fmtRate, fmtUptime, num, osVersion, raidEntity, ramPair, ramUsedBytes, svgIcon, temperature, toBps, toBytes, urlHost, webUrl } from "./helpers.js";
 import { NO_VALUE } from "./entity-discovery.js";
@@ -107,6 +108,11 @@ export const FULL_STYLE = `
   .info .big { font-size: 16px; font-weight: 500; }
   .info a { color: inherit; text-decoration: none; }
   .info a:hover { text-decoration: underline; }
+  .info .arc { grid-column: 1 / -1; }
+  .info .arc .kv { flex-wrap: wrap; gap: 2px 6px; }
+  .info .arc .kv > span { flex: 1 1 auto; overflow-wrap: anywhere; }
+  .info .arc a { text-decoration: underline; }
+  .info .arc small { color: var(--secondary-text-color); overflow-wrap: anywhere; }
   @container (max-width: 260px) { .info { grid-template-columns: minmax(0, 1fr); } }
   /* Drive health chips (#122): grey while fine, coloured on a problem. */
   .disk .checks { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 3px; }
@@ -407,8 +413,25 @@ export class NasCard extends NasBase {
       osRows.push(upd ? kv(this._t("update"), next || upd.text, "warn", upd.id) : kv(this._t("update"), this._t("up_to_date"), "ok", u.entity_id));
     }
     if (osRows.length) tiles.push(tile(ICONS.monitor, m ? m[1] : this._t("system"), osRows.join("")));
-    if (this._infoOpen || !tiles.length) tiles.push(this._packages(nas));
+    if (this._infoOpen || !tiles.length) {
+      tiles.push(this._arc(nas, addr?.href));
+      tiles.push(this._packages(nas));
+    }
     return tiles.join("");
+  }
+
+  _arc(nas, href) {
+    const rows = arcRows(nas, this._hass.states, this._config.arc);
+    if (!rows.length) return "";
+    const link = (url, name) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)} ↗</a>`;
+    const lines = rows.map(({ name, repo, installed, latest, status }) => {
+      const tone = status === "up_to_date" ? "ok" : ["package_candidate", "update_available"].includes(status) ? "warn" : "";
+      const versions = `${installed || "?"} → ${latest || "?"}`;
+      return `<div class="kv"><span>${link("https://github.com/AuxXxilium/" + repo + "/releases/latest", name)}
+        · ${esc(versions)}</span><b class="${tone}">${esc(this._t(status))}</b></div>`;
+    });
+    const when = rows[0].stamp === null ? this._t("unavailable") : new Date(rows[0].stamp).toLocaleString();
+    return `<div class="itile arc">${lines.join("")}<small>Arc · ${esc(when)}${href ? " · " + link(href, this._t("open_nas")) : ""}</small></div>`;
   }
 
   // Local address of the NAS: the host of its interface (the card's url, else the device's configuration_url: UGREEN,
