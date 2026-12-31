@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Features
+- Synology DSM package updates appear separately from OS updates in Information, with an optional community catalog sensor.
+
+### Fixes
+- Synology: the DSM tile and the update chip no longer show the version of a package whose update entity comes before DSM's.
+
 ### Performance
 - The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster. Nothing else changes.
 

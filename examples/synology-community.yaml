@@ -1,0 +1,50 @@
+# Optional Home Assistant configuration. Merge the two top-level sections
+# into existing ones. Replace the example URL and map only verified packages.
+rest_command:
+  nas_read_community_catalog:
+    url: "https://catalog.example.org/packages.json"
+    method: GET
+    verify_ssl: true
+    timeout: 15
+    headers:
+      Accept: application/json
+
+template:
+  - triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: time_pattern
+        minutes: "05"
+        seconds: "00"
+    actions:
+      - action: rest_command.nas_read_community_catalog
+        response_variable: feed
+        continue_on_error: true
+      - variables:
+          # Exact catalog package ID to the update entity on this NAS.
+          links:
+            demo-package: update.example_package
+          items: >-
+            {{ feed.content.packages if feed is defined and feed is mapping
+               and feed.get('status') == 200 and feed.get('content') is mapping
+               and feed.content.get('packages') is sequence
+               and feed.content.packages is not string
+               and feed.content.packages is not mapping else [] }}
+          offers: >-
+            {%- set ns = namespace(rows=[]) -%}
+            {%- for p in items if p is mapping and p.get('package') is string and p.package in links -%}
+              {%- if p.get('version') is string and p.get('dsm_min_ver') is string -%}
+                {%- set ns.rows = ns.rows + [dict(entity_id=links[p.package],
+                    version=p.version, minimum=p.dsm_min_ver,
+                    maximum=p.get('dsm_max_ver', ''))] -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {{ ns.rows }}
+    sensor:
+      - name: NAS community catalog
+        unique_id: nas_community_catalog
+        icon: mdi:package-variant-closed
+        state: "{{ offers | count if offers | count > 0 else 'unavailable' }}"
+        attributes:
+          checked_at: "{{ now().isoformat() if offers | count > 0 else none }}"
+          packages: "{{ offers }}"

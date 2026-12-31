@@ -145,6 +145,33 @@ export const synology = registryMock("synology_dsm", synoDevices.syno_nas, "disk
 ]);
 for (const d of Object.values(synoDevices)) synology.devices[d.id] = d;
 
+// The same NAS with the update entities of its packages, and a community catalog for the one Synology does not know.
+export const synologyPackages = structuredClone(synology);
+for (const [key, title, installed, latest, state, skipped] of [
+  ["active_backup", "Active Backup for Business", "3.1.0-24948", "3.1.0-24969", "on"],
+  ["container_manager", "Container Manager", "24.0.2-1535", "24.0.2-1535", "off"],
+  ["hyper_backup", "Hyper Backup", "4.1.2-4036", "4.1.2-4036", "off"],
+  ["media_player", "Media Player", "5.2.6-27", null, "unknown"],
+  ["python", "Python 3.11", "3.11.9-14", null, "unknown"],
+  ["surveillance", "Surveillance Station", "9.2.2-11575", "9.2.3-11755", "off", "9.2.3-11755"],
+]) {
+  const id = `update.diskstation_${key}_update`;
+  synologyPackages.entities[id] = { entity_id: id, platform: "synology_dsm", device_id: "syno_nas", translation_key: "package_update" };
+  synologyPackages.states[id] = {
+    entity_id: id,
+    state,
+    attributes: { title, installed_version: installed, latest_version: latest, skipped_version: skipped ?? null, in_progress: false },
+  };
+}
+synologyPackages.states["sensor.nas_community_catalog"] = {
+  entity_id: "sensor.nas_community_catalog",
+  state: "1",
+  attributes: {
+    checked_at: new Date().toISOString(),
+    packages: [{ entity_id: "update.diskstation_media_player_update", version: "5.14.0-28", minimum: "7.1" }],
+  },
+};
+
 const qnapDevice = {
   id: "qnap_nas",
   name: "qnap-nas",
@@ -275,6 +302,7 @@ unraid_agent.devices.uma_docker = agentDocker;
 export const mocks = {
   ugreen: { states },
   synology,
+  synologyPackages,
   qnap,
   asustor,
   unraid,
