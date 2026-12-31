@@ -210,7 +210,8 @@ language: fr
 | `community_packages_entity` | both | — | Optional community catalog sensor for Synology packages |
 | `online_entity` | both | Auto | Optional explicit Ping binary sensor; otherwise discovers a Ping sensor by NAS name or host/IP; falls back to NAS telemetry if none is available |
 | `show_volumes` | both | `true` | Volumes and used space |
-| `show_disks` | both | `true` | Disks details |
+| `show_disks` | both | `true` | Show the Disks button and its details |
+| `collapse_disks` | both | `false` | [Start with disks collapsed](examples/collapsible-disks.md) in the full or zoomed view. The heading keeps the drive count and any health or temperature warnings visible. |
 | `show_fans` | both | `true` | Fans speed |
 | `show_info` | both | `true` | The **Information** toggle and its tiles (local address, health, uptime, OS), on the system line (on a line of its own with `show_system: false`); `false` puts the uptime back on that line. The address comes from `url`, else from Home Assistant (UGREEN, Synology), else from the NAS's Ping sensor (`online_entity` or the one found automatically: QNAP, ASUSTOR) |
 | `show_storage` | mini | `true` | Overall storage usage bar |

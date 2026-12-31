@@ -62,7 +62,12 @@ export const FULL_STYLE = `
   .vol .row .grow { min-width: min(64px, 30%); }
   .vol .bar { margin: 4px 0 0; grid-column: 1 / -1; grid-row: 2; }
   .vol .detail { font-size: 11px; color: var(--secondary-text-color); display: flex; justify-content: flex-end; grid-column: 2; grid-row: 1; gap: 8px; }
-  .disks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+  .facts.disk-heading { margin-top: 0; align-items: center; }
+  .facts.disk-heading > .disk-toggle { min-height: 32px; margin: 0; }
+  @media (pointer: coarse) { .facts.disk-heading > .disk-toggle { min-height: 44px; } }
+  .disk-heading .disk-alert { color: var(--c); font-weight: 600; }
+  .disks[hidden] { display: none; }
+  .disks { margin-top: 6px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
   .disk { padding: 6px 8px; border-radius: 10px; background: var(--secondary-background-color, rgba(127,127,127,.08)); min-width: 0; }
   .disk .top { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
   .disk .top span:nth-child(2) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -70,11 +75,11 @@ export const FULL_STYLE = `
   .disk .meta { display: flex; justify-content: space-between; font-size: 11px; }
   .disk .temp { color: color-mix(in srgb, var(--c, currentColor) 40%, var(--primary-text-color, #212121)); font-weight: 500; }
   /* Information (#122): a toggle on the power buttons' line, folded by default, opening four tiles. */
-  .facts > .info-toggle { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; height: 24px;
+  .facts > :is(.info-toggle, .disk-toggle) { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; height: 24px;
                           margin: -2px 0; padding: 0 8px 0 4px; border-radius: 12px; font-weight: 500; color: var(--primary-text-color); }
-  .facts > .info-toggle:hover { background: color-mix(in srgb, var(--nas-accent) 8%, transparent); }
-  .facts > .info-toggle:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }
-  .facts > .info-toggle .icon.lead { color: var(--nas-accent); }
+  .facts > :is(.info-toggle, .disk-toggle):hover { background: color-mix(in srgb, var(--nas-accent) 8%, transparent); }
+  .facts > :is(.info-toggle, .disk-toggle):focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }
+  .facts > :is(.info-toggle, .disk-toggle) .icon.lead { color: var(--nas-accent); }
   .info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
   .info .itile { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border-radius: 10px; min-width: 0;
                  background: var(--secondary-background-color, rgba(127,127,127,.08)); }
@@ -151,6 +156,12 @@ export class NasCard extends NasBase {
       this._setInfo(!this._infoOpen);
       if (ev.detail === 0) this.shadowRoot.querySelector(".info-toggle")?.focus({ preventScroll: true });
     });
+    this.shadowRoot.addEventListener("click", (ev) => {
+      if (this._dialog || this._dialogClosedBy === ev || !ev.composedPath().some((n) => n.dataset?.action === "toggle-disks")) return;
+      this._disksOpen = !this._disksExpanded;
+      this._update(this._sig);
+      if (ev.detail === 0) this.shadowRoot.querySelector(".disk-toggle")?.focus({ preventScroll: true });
+    });
     this._onInfoOutside = (ev) => {
       if (this._dialogClosedBy === ev) return;
       if (this._infoOpen && !ev.composedPath().includes(this) && !inDialog(ev)) this._setInfo(false);
@@ -165,8 +176,19 @@ export class NasCard extends NasBase {
   disconnectedCallback() {
     super.disconnectedCallback();
     this._infoWatch?.off();
+    this._disksOpen = undefined;
     this._packagesOpen = false;
     this._infoOpen = false;
+  }
+
+  setConfig(config) {
+    this._disksOpen = undefined;
+    super.setConfig(config);
+  }
+
+  // A local override survives hass updates. Existing dashboards start expanded.
+  get _disksExpanded() {
+    return this._disksOpen ?? (this._config.collapse_disks !== true);
   }
 
   _setInfo(open) {
@@ -546,6 +568,8 @@ export class NasCard extends NasBase {
   }
 
   _disks(nas) {
+    const open = this._disksExpanded;
+    let alerts = 0, critical = false;
     const items = [];
     const disks = Object.entries(nas.pools).flatMap(([pn, pool]) => Object.entries(pool.disks).map(([dn, d], di) => ({ pn, dn, d, di })));
     // UGREEN (the only one with a label entity) numbers the disks of a pool in the order they joined it: shown by bay, the
@@ -556,6 +580,10 @@ export class NasCard extends NasBase {
       const dno = DEVICE_ID_RE.test(dn) ? String(di + 1) : dn; // Synology keys disks by device id (QNAP by bay, « 0:1 »).
       const health = diskHealth(this._hass, d);
       const temp = temperature(this._s(d.temperature), this._hass);
+      const level = this._level("disk_temperature", temp.c);
+      if (health?.cls === "crit" || level === "crit" || level === "warn") alerts++;
+      if (health?.cls === "crit" || level === "crit") critical = true;
+      if (!open) continue;
       const hours = num(this._s(d.power_on_hours));
       const size = toBytes(this._s(d.size)) ?? attrBytes(this._s(d.usage), UNRAID_SIZE_ATTRS.total); // Unraid: an attribute
       items.push(`<div class="disk clickable" role="button" tabindex="0" data-key="${esc(`${pn}-${dn}`)}" data-entity="${d.temperature || d.status || ""}">
@@ -564,17 +592,21 @@ export class NasCard extends NasBase {
         <div class="model">${esc(this._text(d.model) || d.modelText || "")}</div>
         ${this._diskChecks(d)}
         <div class="meta">
-          <span class="temp ${this._level("disk_temperature", temp.c)}">${temp.text}</span>
+          <span class="temp ${level}">${temp.text}</span>
           <span class="muted">${size !== null ? fmtBytes(size, this._loc()) : ""}${
             hours !== null ? ` · ${Math.round(hours).toLocaleString(this._loc())} ${this._t("hours")}` : ""
           }</span>
         </div>
       </div>`);
     }
-    if (!items.length) return "";
-    return `<div><div class="section-title">${svgIcon(ICONS.disk)}${this._t("disks")}</div><div class="disks">${items.join(
-      ""
-    )}</div></div>`;
+    if (!disks.length) return "";
+    const alert = alerts ? '<span class="disk-alert ' + (critical ? "crit" : "warn") + '">' +
+      esc(this._t("status_problem")) + " (" + alerts + ")" + '</span>' : "";
+    return '<div><div class="facts disk-heading"><button type="button" class="disk-toggle" data-action="toggle-disks" ' +
+      'aria-controls="disk-details-' + this._uid + '" aria-expanded="' + open + '">' +
+      svgIcon(open ? ICONS.chevronDown : ICONS.chevronRight) + svgIcon(ICONS.disk,"lead") +
+      esc(this._t("disks")) + ' (' + disks.length + ')</button>' + alert + '</div>' +
+      '<div class="disks" id="disk-details-' + this._uid + '"' + (open ? '' : ' hidden') + '>' + items.join("") + '</div></div>';
   }
 
   // Health chips of a drive (#122): what the integration checks (status, bad sectors, remaining life), grey while fine.

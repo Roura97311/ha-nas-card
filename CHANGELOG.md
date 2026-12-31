@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- Expand or collapse Disks independently of volumes. Set `collapse_disks: true` to start folded. The drive count and warnings remain visible.
+
 ## 1.33.0 - 2026-12-31
 
 ### Features
