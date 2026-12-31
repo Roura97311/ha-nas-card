@@ -722,6 +722,11 @@ export class NasBase extends HTMLElement {
       }
     };
     walk(nas.scalars);
+    if (nas.packages?.length && this._config.show_packages !== false) {
+      walk(nas.packages);
+      const feed = this._config.community_packages_entity;
+      if (feed) sig.push(h.states[feed], Math.floor(Date.now() / 60000));
+    }
     const ping = this._pingEntity(nas);
     if (ping) sig.push(h.states[ping]);
     const wol = this._wakeTarget(nas);

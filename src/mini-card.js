@@ -113,7 +113,10 @@ export class NasMiniCard extends NasCard {
   _setZoom(zoomed) {
     this._zoomed = zoomed;
     // Folded back to the compact view: the Information section of the zoomed view folds too.
-    if (!zoomed) this._infoOpen = false;
+    if (!zoomed) {
+      this._infoOpen = false;
+      this._packagesOpen = false;
+    }
     // The reboot button is only on the zoomed view: folding drops its popup.
     if (!zoomed && this._dialog) {
       this._dialog = null;

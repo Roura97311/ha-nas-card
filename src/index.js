@@ -9,6 +9,7 @@ import "./entity-discovery.js";
 import "./entity-discovery-2.js";
 import "./glances.js";
 import "./shared-styles.js";
+import "./packages.js";
 import "./full-card.js";
 import "./mini-card.js";
 import "./visual-editors.js";

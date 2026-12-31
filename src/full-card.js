@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------------
 // Full card
 // ---------------------------------------------------------------------------
+import { packageRows } from "./packages.js";
 import { ICONS } from "./core.js";
 import { attrBytes, bootAge, deviceUrl, diskHealth, diskChecks, dotClass, durationSeconds, esc, fmtBytes, fmtRate, fmtUptime, num, osVersion, raidEntity, ramPair, ramUsedBytes, svgIcon, temperature, toBps, toBytes, urlHost, webUrl } from "./helpers.js";
 import { NO_VALUE } from "./entity-discovery.js";
@@ -83,6 +84,27 @@ export const FULL_STYLE = `
   .info .kv > span { color: var(--secondary-text-color); flex: none; }
   .info .kv > b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
   .info .kv > b.ok, .info .kv > b.warn, .info .kv > b.crit { color: color-mix(in srgb, var(--c) 40%, var(--primary-text-color, #212121)); }
+  .pkg-toggle, .pkg-row { font: inherit; color: inherit; cursor: pointer; border: 0; text-align: start; }
+  .pkg-toggle { align-items: stretch; }
+  .pkg-toggle .ihead { flex-wrap: wrap; overflow-wrap: anywhere; }
+  .pkg-toggle .icon:last-child { margin-inline-start: auto; }
+  .pkg-toggle .kv { flex-wrap: wrap; gap: 2px 6px; }
+  .info .pkg-toggle .kv > span { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .pkg-count { display: grid; text-align: end; margin-inline-start: auto; }
+  .pkg-count b { font-weight: 500; color: color-mix(in srgb, var(--c, var(--nas-na)) 40%, var(--primary-text-color, #212121)); }
+  .pkg-toggle:hover { box-shadow: inset 0 0 0 1px var(--nas-accent); }
+  .pkg-toggle:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: -2px; }
+  .info .pkg { max-height: 310px; overflow-y: auto; }
+  .pkg .pkg-row { flex: none; }
+  .pkg { grid-column: 1 / -1; font-size: 13px; overflow-wrap: anywhere; }
+  .pkg button { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; width: 100%; padding: 6px 0;
+                font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: start; }
+  .pkg button:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: -2px; }
+  .pkg button:hover { background: var(--secondary-background-color); }
+  .pkg-row > span:first-child { flex: 1 1 8em; min-width: 0; }
+  .pkg .chip { max-width: 100%; box-sizing: border-box; white-space: normal; }
+  .pkg small { display: block; color: var(--secondary-text-color); }
+  .pkg .pkg-row { border-top: 1px solid var(--divider-color, rgba(127,127,127,.25)); }
   .info .big { font-size: 16px; font-weight: 500; }
   .info a { color: inherit; text-decoration: none; }
   .info a:hover { text-decoration: underline; }
@@ -117,6 +139,13 @@ export class NasCard extends NasBase {
     super();
     // Information section (#122): folded by default, unfolded by its toggle, folded again by a click outside the card
     // (not in a dialog opened from it) and whenever the card leaves the page.
+    this._packagesOpen = false;
+    this.shadowRoot.addEventListener("click", (ev) => {
+      if (this._dialog || !ev.composedPath().some((n) => n.dataset?.action === "packages")) return;
+      this._packagesOpen = !this._packagesOpen;
+      this._update(this._sig);
+      if (ev.detail === 0) this.shadowRoot.querySelector(".pkg-toggle")?.focus({ preventScroll: true });
+    });
     this._infoOpen = false;
     this.shadowRoot.addEventListener("click", (ev) => {
       if (this._dialog || !ev.composedPath().some((n) => n.dataset?.action === "info")) return;
@@ -137,12 +166,14 @@ export class NasCard extends NasBase {
   disconnectedCallback() {
     super.disconnectedCallback();
     this._infoWatch?.off();
+    this._packagesOpen = false;
     this._infoOpen = false;
   }
 
   _setInfo(open) {
     if (this._infoOpen === open) return;
     this._infoOpen = open;
+    if (!open) this._packagesOpen = false;
     this._update(this._sig);
   }
 
@@ -184,6 +215,47 @@ export class NasCard extends NasBase {
         ${this._header(nas)}
         <div class="content">${parts.filter(Boolean).join("")}</div>
       </ha-card>`;
+  }
+
+  // Group by the source of the version check, never infer a publisher from a missing version.
+  _packages(nas) {
+    // A separate Ping sensor can be off even when DSM is returning live data.
+    // Rely on each package entity's availability and leave power controls alone.
+    if (!nas.packages?.length || this._config.show_packages === false) return "";
+    const rows = packageRows(nas, this._hass.states, this._s(this._config.community_packages_entity));
+    if (!rows.length) return "";
+    const label = (key) => esc(this._t(key));
+    const order = ["update_available", "package_candidate", "package_progress", "package_skipped", "unknown", "up_to_date"];
+    const summary = [];
+    const tone = (status) => order.indexOf(status) < 2 ? "warn" : status === "up_to_date" ? "ok" : "na";
+    let details = "";
+    for (const community of [false, true]) {
+      const group = rows.filter((r) => r.community === community);
+      if (!group.length) continue;
+      const title = community ? label("package_community") : "DSM";
+      const counts = order.map((status) => {
+        const count = group.filter((r) => r.status === status).length;
+        if (!count || (status === "up_to_date" && count !== group.length)) return "";
+        const cls = tone(status);
+        return `<b class="${cls}">${count === group.length ? "" : count + " · "}${label(status)}</b>`;
+      }).join("");
+      summary.push(`<span class="kv"><span>${title} (${group.length})</span><span class="pkg-count">${counts}</span></span>`);
+    }
+    if (this._packagesOpen) {
+      rows.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
+      for (const r of rows) {
+        const source = r.community ? label("package_community") : "DSM";
+        const next = r.latest && r.latest !== r.installed && r.status !== "unknown" ? " → " + r.latest : "";
+        const cls = tone(r.status);
+        details += `<button type="button" class="pkg-row" data-entity="${esc(r.id)}">
+          <span>${esc(r.name)}<small>${source} · ${esc((r.installed || "—") + next)}</small></span><span class="chip ${cls}">${label(r.status)}</span>
+        </button>`;
+      }
+    }
+    const arrow = this._packagesOpen ? ICONS.chevronDown : ICONS.chevronRight;
+    return `<button type="button" class="itile pkg-toggle" data-action="packages" aria-expanded="${this._packagesOpen}">
+      <span class="ihead">${svgIcon(ICONS.packages)}${label("packages")} (${rows.length})${svgIcon(arrow)}</span>${summary.join("")}
+    </button>${details ? `<div class="itile pkg">${details}</div>` : ""}`;
   }
 
   _gauge(id, label, icon, value, display, cls, hist = null) {
@@ -336,6 +408,7 @@ export class NasCard extends NasBase {
       osRows.push(upd ? kv(this._t("update"), next || upd.text, "warn", upd.id) : kv(this._t("update"), this._t("up_to_date"), "ok", u.entity_id));
     }
     if (osRows.length) tiles.push(tile(ICONS.monitor, m ? m[1] : this._t("system"), osRows.join("")));
+    if (this._infoOpen || !tiles.length) tiles.push(this._packages(nas));
     return tiles.join("");
   }
 

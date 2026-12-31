@@ -203,6 +203,8 @@ language: fr
 | `wake_mac` | both | Empty | Optional MAC address for matching an existing WOL/FRITZ!Box target or calling an already available `wake_on_lan.send_magic_packet` action; not required with an explicit target |
 | `wake_broadcast` | both | Empty | Optional broadcast address for Wake-on-LAN (otherwise 255.255.255.255) |
 | `wake_entity` | both | Automatic | Optional selected WOL target from the visual editor: a `button.*` (HA Wake on LAN, FRITZ!Box Tools, UGREEN) or legacy `switch.*` (Wake on LAN switch). Only invoked when the NAS is offline |
+| `show_packages` | both | `true` | Show Synology packages under Information (expanded view on mini) |
+| `community_packages_entity` | both | — | Optional community catalog sensor for Synology packages |
 | `online_entity` | both | Auto | Optional explicit Ping binary sensor; otherwise discovers a Ping sensor by NAS name or host/IP; falls back to NAS telemetry if none is available |
 | `show_volumes` | both | `true` | Volumes and used space |
 | `show_disks` | both | `true` | Disks details |
@@ -315,6 +317,38 @@ wake_mac: "02:AA:BB:CC:DD:EE"
 The same options work in `custom:nas-mini-card` (in its zoomed view).
 If wake-up is disabled or no usable target is found, the normal restart control remains
 unchanged while online and is disabled while offline.
+
+### Synology package updates
+
+[Illustrated example and implementation notes](examples/synology-packages.md)
+
+Open **Information** and expand **Packages** after DSM. The mini card shows this section in its expanded view. The tile is hidden when no package entities are available. Enable the package update entities for the selected NAS in the Synology DSM integration if needed. The list opens the standard Home Assistant details for each entity. The card never installs packages.
+
+**DSM** counts packages checked through the native integration, including third-party packages. It does not identify their publisher. An update of a package never sets the OS update indicator. A skipped version, an update in progress and an unknown version have separate labels. Unavailable entities are omitted. The tile reflects the states Home Assistant has received, which can lag behind the NAS.
+
+**Community** is optional. [Home Assistant may lack the latest version for third-party packages](https://www.home-assistant.io/integrations/synology_dsm/#package-updates). If you have a compatible catalog, select a sensor in the editor or use the following configuration.
+
+```yaml
+type: custom:nas-card
+nas: Example
+show_packages: true
+community_packages_entity: sensor.nas_community_catalog
+```
+
+[Example Home Assistant configuration](examples/synology-community.yaml) fetches a public JSON feed on startup and hourly. Replace the placeholder URL with a trusted source that returns a `packages` array with string fields `package`, `version`, `dsm_min_ver` and optional `dsm_max_ver`. Adapt the template for other formats. Set `links` to the exact package IDs and matching Home Assistant update entities for this NAS. The HTTP request contains no inventory. The optional [DSM inventory helper](examples/synology-inventory.sh) prints package IDs, display names, versions and maintainers locally using `sh synology-inventory.sh`. No DSM script, extra login or external request is required for the native view.
+
+Any sensor with the following attributes can supply the same data. The timestamp must be the actual successful fetch time in ISO 8601 format.
+
+```yaml
+checked_at: "<ISO 8601 time>"
+packages:
+  - entity_id: update.example_package
+    version: "1.10-2"
+    minimum: "7.1"
+    maximum: "7.2.2"
+```
+
+Only an exact entity on the selected NAS with a missing native version can use the fallback. The card rejects missing, future or stale timestamps (three hours or more), ambiguous matches and unsupported version formats. It compares numeric components and checks inclusive DSM bounds against the installed DSM version. **Check in DSM** flags a newer catalog candidate. Confirm architecture, dependencies and availability in Package Center. The card cannot check these from a catalog version alone.
 
 ## Screenshots
 

@@ -360,7 +360,10 @@ export const discoverRegistry = (hass, brand, nasId) => {
     } else if (tk in SCALARS_BY_KEY) {
       set(nas.scalars, SCALARS_BY_KEY[tk], id);
     } else if (e.device_id === rootId && id.startsWith("update.")) {
-      set(nas.scalars, "update", id); // Synology DSM update.
+      // Package entities share the DSM device and may sort before the OS.
+      if (brand === "synology" && tk === "package_update") (nas.packages ??= []).push(id);
+      else if (brand === "synology" && tk === "update") nas.scalars.update = id;
+      else set(nas.scalars, "update", id);
     } else if (
       e.device_id === rootId &&
       id.startsWith("button.") &&
