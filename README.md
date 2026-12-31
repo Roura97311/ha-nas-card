@@ -320,8 +320,6 @@ unchanged while online and is disabled while offline.
 
 ### Synology package updates
 
-[Illustrated example and implementation notes](examples/synology-packages.md)
-
 Open **Information** and expand **Packages** after DSM. The mini card shows this section in its expanded view. The tile is hidden when no package entities are available. Enable the package update entities for the selected NAS in the Synology DSM integration if needed. The list opens the standard Home Assistant details for each entity. The card never installs packages.
 
 **DSM** counts packages checked through the native integration, including third-party packages. It does not identify their publisher. An update of a package never sets the OS update indicator. A skipped version, an update in progress and an unknown version have separate labels. Unavailable entities are omitted. The tile reflects the states Home Assistant has received, which can lag behind the NAS.
@@ -389,6 +387,12 @@ The Information section unfolded (local address, health, uptime, DSM version and
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-synology-info.png" alt="card synology information section" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-synology-info-dark.png" alt="card synology information section dark" width="400"> |
+
+The package updates unfolded under the Information section, one of them from the optional community catalog:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-synology-packages.png" alt="card synology package updates" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-synology-packages-dark.png" alt="card synology package updates dark" width="400"> |
 
 Drawn Synology models (black DS towers, RS rackmounts):
 

@@ -722,7 +722,8 @@ export class NasBase extends HTMLElement {
       }
     };
     walk(nas.scalars);
-    if (nas.packages?.length && this._config.show_packages !== false) {
+    // The packages are drawn in the unfolded Information section only: folded, their updates draw nothing.
+    if (this._infoOpen && nas.packages?.length && this._config.show_packages !== false) {
       walk(nas.packages);
       const feed = this._config.community_packages_entity;
       if (feed) sig.push(h.states[feed], Math.floor(Date.now() / 60000));

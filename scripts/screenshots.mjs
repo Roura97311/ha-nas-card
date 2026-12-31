@@ -56,7 +56,7 @@ async function openCard(browser, s) {
   await page.addScriptTag({ content: HA_CARD });
   await page.addScriptTag({ content: cardJs });
   await page.evaluate(
-    ({ type, config, mock, dark, zoom, info }) => {
+    ({ type, config, mock, dark, zoom, info, packages }) => {
       const el = document.createElement(type);
       el.setConfig({ type: `custom:${type}`, ...config });
       // Recorder statistics, one 5-minute period after the other up to now: a plausible 24 h rate curve for each
@@ -88,12 +88,18 @@ async function openCard(browser, s) {
         el.shadowRoot
           .querySelector(".info-toggle")
           .dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
+      // Then the package list, by a click on its tile.
+      if (packages)
+        el.shadowRoot
+          .querySelector(".pkg-toggle")
+          .dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
     },
-    { type: s.type, config: s.config, mock: mocks[s.mock ?? "ugreen"], dark: s.theme === "dark", zoom: !!s.zoom, info: !!s.info }
+    { type: s.type, config: s.config, mock: mocks[s.mock ?? "ugreen"], dark: s.theme === "dark", zoom: !!s.zoom, info: !!s.info, packages: !!s.packages }
   );
   return page;
 }
 
+const PACKAGES = { community_packages_entity: "sensor.nas_community_catalog" };
 const shots = [
   { file: "card", type: "nas-card", theme: "light", width: 460, config: {} },
   { file: "card-dark", type: "nas-card", theme: "dark", width: 460, config: {} },
@@ -105,6 +111,8 @@ const shots = [
   { file: "card-synology-dark", type: "nas-card", theme: "dark", width: 460, config: {}, mock: "synology" },
   { file: "card-synology-info", type: "nas-card", theme: "light", width: 460, config: {}, mock: "synology", info: true },
   { file: "card-synology-info-dark", type: "nas-card", theme: "dark", width: 460, config: {}, mock: "synology", info: true },
+  { file: "card-synology-packages", type: "nas-card", theme: "light", width: 460, config: PACKAGES, mock: "synologyPackages", info: true, packages: true },
+  { file: "card-synology-packages-dark", type: "nas-card", theme: "dark", width: 460, config: PACKAGES, mock: "synologyPackages", info: true, packages: true },
   { file: "mini-card-synology", type: "nas-mini-card", theme: "light", width: 380, config: {}, mock: "synology" },
   { file: "mini-card-synology-dark", type: "nas-mini-card", theme: "dark", width: 380, config: {}, mock: "synology" },
   { file: "card-qnap", type: "nas-card", theme: "light", width: 460, config: {}, mock: "qnap" },

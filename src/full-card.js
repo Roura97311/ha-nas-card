@@ -85,17 +85,15 @@ export const FULL_STYLE = `
   .info .kv > b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
   .info .kv > b.ok, .info .kv > b.warn, .info .kv > b.crit { color: color-mix(in srgb, var(--c) 40%, var(--primary-text-color, #212121)); }
   .pkg-toggle, .pkg-row { font: inherit; color: inherit; cursor: pointer; border: 0; text-align: start; }
-  .pkg-toggle { align-items: stretch; }
+  .pkg-toggle { align-items: stretch; grid-column: 1 / -1; }
   .pkg-toggle .ihead { flex-wrap: wrap; overflow-wrap: anywhere; }
   .pkg-toggle .icon:last-child { margin-inline-start: auto; }
   .pkg-toggle .kv { flex-wrap: wrap; gap: 2px 6px; }
   .info .pkg-toggle .kv > span { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
-  .pkg-count { display: grid; text-align: end; margin-inline-start: auto; }
+  .pkg-count { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 12px; margin-inline-start: auto; }
   .pkg-count b { font-weight: 500; color: color-mix(in srgb, var(--c, var(--nas-na)) 40%, var(--primary-text-color, #212121)); }
   .pkg-toggle:hover { box-shadow: inset 0 0 0 1px var(--nas-accent); }
   .pkg-toggle:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: -2px; }
-  .info .pkg { max-height: 310px; overflow-y: auto; }
-  .pkg .pkg-row { flex: none; }
   .pkg { grid-column: 1 / -1; font-size: 13px; overflow-wrap: anywhere; }
   .pkg button { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; width: 100%; padding: 6px 0;
                 font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: start; }
@@ -104,7 +102,7 @@ export const FULL_STYLE = `
   .pkg-row > span:first-child { flex: 1 1 8em; min-width: 0; }
   .pkg .chip { max-width: 100%; box-sizing: border-box; white-space: normal; }
   .pkg small { display: block; color: var(--secondary-text-color); }
-  .pkg .pkg-row { border-top: 1px solid var(--divider-color, rgba(127,127,127,.25)); }
+  .pkg .pkg-row + .pkg-row { border-top: 1px solid var(--divider-color, rgba(127,127,127,.25)); }
   .info .big { font-size: 16px; font-weight: 500; }
   .info a { color: inherit; text-decoration: none; }
   .info a:hover { text-decoration: underline; }
@@ -247,7 +245,7 @@ export class NasCard extends NasBase {
         const source = r.community ? label("package_community") : "DSM";
         const next = r.latest && r.latest !== r.installed && r.status !== "unknown" ? " → " + r.latest : "";
         const cls = tone(r.status);
-        details += `<button type="button" class="pkg-row" data-entity="${esc(r.id)}">
+        details += `<button type="button" class="pkg-row" data-key="${esc(r.id)}" data-entity="${esc(r.id)}">
           <span>${esc(r.name)}<small>${source} · ${esc((r.installed || "—") + next)}</small></span><span class="chip ${cls}">${label(r.status)}</span>
         </button>`;
       }

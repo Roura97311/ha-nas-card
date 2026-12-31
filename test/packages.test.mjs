@@ -105,3 +105,22 @@ test("only Synology gets the package controls", () => {
   editor._hass = mocks.qnap;
   assert.equal(enabled(), false);
 });
+
+test("a package row is matched by its entity, and only the unfolded section follows the packages", () => {
+  const h = fixture();
+  const card = new NasCard();
+  card._config = { community_packages_entity: "sensor.catalog" };
+  card._hass = h;
+  const change = () => {
+    h.states[id] = { ...h.states[id] };
+    h.states["sensor.catalog"] = { ...h.states["sensor.catalog"] };
+  };
+  const folded = card._signature();
+  change();
+  assert.deepEqual([...card._signature()], [...folded]);
+  card._infoOpen = card._packagesOpen = true;
+  const open = card._signature();
+  change();
+  assert.ok(card._signature().some((v, i) => v !== open[i]));
+  assert.match(card._render(), new RegExp(`class="pkg-row" data-key="${id}" data-entity="${id}"`));
+});
