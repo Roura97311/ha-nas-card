@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- Ignore Tailscale control connectivity as a NAS power signal so the wake, restart and shutdown buttons follow LAN Ping or NAS telemetry.
+
 ## 1.33.0 - 2026-12-31
 
 ### Features
